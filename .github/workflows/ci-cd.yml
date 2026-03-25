@@ -1,0 +1,133 @@
+name: CI/CD Pipeline for WordCount
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+
+jobs:
+  # ЭТАП 1: СБОРКА
+  build:
+    runs-on: ubuntu-22.04
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Install dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y make gcc libc6-dev
+
+    - name: Build project
+      run: |
+        echo "Starting build..."
+        cd src
+        make clean
+        make
+        ls -la
+
+    - name: Upload binary artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: wordcount-binary
+        path: src/wordcount
+        retention-days: 1
+
+  # ЭТАП 2: ТЕСТИРОВАНИЕ
+  test:
+    runs-on: ubuntu-22.04
+    needs: build  # Ждет завершения сборки
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Download binary artifact
+      uses: actions/download-artifact@v4
+      with:
+        name: wordcount-binary
+        path: src/
+
+    - name: Install dependencies
+      run: sudo apt-get install -y make gcc libc6-dev
+
+    - name: Run tests
+      run: |
+        echo " Running tests..."
+        cd src
+        chmod +x wordcount
+        
+        # Тест 1: Обычный текст
+        OUTPUT=$(echo "hello world test" | ./wordcount)
+        if [[ "$OUTPUT" != *"3"* ]]; then echo " Test 1 FAILED"; exit 1; fi
+        echo " Test 1 PASSED"
+
+        # Тест 2: Игнорирование цифр
+        OUTPUT=$(echo "abc 123 def" | ./wordcount)
+        if [[ "$OUTPUT" != *"2"* ]]; then echo " Test 2 FAILED"; exit 1; fi
+        echo " Test 2 PASSED"
+        
+        echo " All tests passed!"
+
+  # ЭТАП 3: УПАКОВКА И РЕЛИЗ
+  package-and-release:
+    runs-on: ubuntu-22.04
+    needs: test  # Запускается только если тесты прошли
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Download binary artifact
+      uses: actions/download-artifact@v4
+      with:
+        name: wordcount-binary
+        path: src/
+
+    - name: Install packaging tools
+      run: sudo apt-get update && sudo apt-get install -y dpkg devscripts
+
+    - name: Build .deb package
+      run: |
+        echo " Building DEB package..."
+        mkdir -p deb_build/DEBIAN
+        mkdir -p deb_build/usr/bin
+        
+        cp src/wordcount deb_build/usr/bin/
+        chmod 755 deb_build/usr/bin/wordcount
+        
+        cp DEBIAN/control deb_build/DEBIAN/control
+        
+        # Получаем версию из control файла или ставим фиксированную
+        VERSION="1.0.0"
+        DEB_NAME="wordcount-alena_${VERSION}_amd64.deb"
+        
+        dpkg-deb --build deb_build $DEB_NAME
+        echo "Package built: $DEB_NAME"
+        
+        # Сохраняем имя пакета для следующего шага
+        echo "DEB_FILE=$DEB_NAME" >> $GITHUB_ENV
+
+    - name: Upload DEB artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: deb-package
+        path: ${{ env.DEB_FILE }}
+        retention-days: 5
+
+    - name: Create Release
+      if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+      uses: softprops/action-gh-release@v1
+      with:
+        tag_name: v1.0.0-${{ github.run_number }}
+        name: Release v1.0.0 (Build ${{ github.run_number }})
+        body: |
+          Автоматический релиз проекта laba1.
+          Сборка прошла успешно через GitHub Actions.
+          Тесты пройдены.
+        files: |
+          ${{ env.DEB_FILE }}
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
