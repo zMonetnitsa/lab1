@@ -1,4 +1,8 @@
+<<<<<<< HEAD
 # 1prac
+=======
+# Alenf-project
+>>>>>>> 9df944fc3f53fb02aa05b4832474390728e1014b
 
 
 
@@ -16,6 +20,8 @@ Already a pro? Just edit this README.md and make it your own. Want to make it ea
 ```
 cd existing_repo
 git remote add origin https://gitlab.com/loisk-group/1prac.git
+git remote add origin https://gitlab.com/alenf-group/Alenf-project.git
+>>>>>>> 9df944fc3f53fb02aa05b4832474390728e1014b
 git branch -M main
 git push -uf origin main
 ```
@@ -23,6 +29,8 @@ git push -uf origin main
 ## Integrate with your tools
 
 * [Set up project integrations](https://gitlab.com/loisk-group/1prac/-/settings/integrations)
+* [Set up project integrations](https://gitlab.com/alenf-group/Alenf-project/-/settings/integrations)
+>>>>>>> 9df944fc3f53fb02aa05b4832474390728e1014b
 
 ## Collaborate with your team
 
