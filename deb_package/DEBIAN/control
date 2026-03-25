@@ -1,0 +1,8 @@
+Package: laba1-alena
+Version: 1.0.0
+Section: utils
+Priority: optional
+Architecture: amd64
+Maintainer: Alena <alena@gmail.com>
+Depends: build-essential, libc6-dev
+Description: Программа подсчета слов.
