@@ -1,0 +1,49 @@
+stages:
+  - build
+  - test
+  - package
+
+# Переменные для удобства
+variables:
+  PACKAGE_NAME: "wordcount-alena_1.0.0_amd64.deb"
+
+# Этап 1: Сборка
+build_job:
+  stage: build
+  image: ubuntu:22.04
+  before_script:
+    - apt-get update && apt-get install -y make gcc libc6-dev
+  script:
+    - chmod +x cicd/build.sh
+    - ./cicd/build.sh
+  artifacts:
+    paths:
+      - src/wordcount
+    expire_in: 1 hour
+
+# Этап 2: Тестирование
+test_job:
+  stage: test
+  image: ubuntu:22.04
+  needs: ["build_job"] # Ждет успешного завершения сборки
+  before_script:
+    - apt-get update && apt-get install -y make gcc libc6-dev
+  script:
+    - chmod +x cicd/test.sh
+    - ./cicd/test.sh
+
+# Этап 3: Сборка пакета
+package_job:
+  stage: package
+  image: ubuntu:22.04
+  needs: ["test_job"] # Запускается только если тесты прошли
+  before_script:
+    - apt-get update && apt-get install -y dpkg devscripts
+  script:
+    - chmod +x cicd/package.sh
+    - ./cicd/package.sh
+  artifacts:
+    paths:
+      - "*.deb"
+    expire_in: 1 week
+    name: "deb-package-$CI_COMMIT_SHA"
