@@ -1,4 +1,4 @@
-name: CI/CD Pipeline for WordCount
+name: CI/CD Pipeline for Laba1
 
 on:
   push:
@@ -22,17 +22,21 @@ jobs:
 
     - name: Build project
       run: |
-        echo "Starting build..."
+        echo " Starting build..."
         cd src
         make clean
         make
-        ls -la
+        # Проверяем, что файл laba1 создался
+        ls -la laba1
+        # Возвращаемся в корень для удобства
+        cd ..
 
     - name: Upload binary artifact
       uses: actions/upload-artifact@v4
       with:
-        name: wordcount-binary
-        path: src/wordcount
+        name: laba1-binary
+        # Путь к бинарнику (проверь, что Makefile кладет его именно сюда)
+        path: src/laba1
         retention-days: 1
 
   # ЭТАП 2: ТЕСТИРОВАНИЕ
@@ -47,8 +51,8 @@ jobs:
     - name: Download binary artifact
       uses: actions/download-artifact@v4
       with:
-        name: wordcount-binary
-        path: src/
+        name: laba1-binary
+        path: src/  # Скачиваем прямо в папку src
 
     - name: Install dependencies
       run: sudo apt-get install -y make gcc libc6-dev
@@ -57,16 +61,24 @@ jobs:
       run: |
         echo " Running tests..."
         cd src
-        chmod +x wordcount
+        chmod +x laba1
         
-        # Тест 1: Обычный текст
-        OUTPUT=$(echo "hello world test" | ./wordcount)
-        if [[ "$OUTPUT" != *"3"* ]]; then echo " Test 1 FAILED"; exit 1; fi
+        # Тест 1: Обычный текст (должно быть 3 слова)
+        echo "Test 1: Normal text"
+        OUTPUT=$(echo "hello world test" | ./laba1)
+        if [[ "$OUTPUT" != *"3"* ]]; then 
+          echo " Test 1 FAILED. Output: $OUTPUT"; 
+          exit 1; 
+        fi
         echo " Test 1 PASSED"
 
-        # Тест 2: Игнорирование цифр
-        OUTPUT=$(echo "abc 123 def" | ./wordcount)
-        if [[ "$OUTPUT" != *"2"* ]]; then echo " Test 2 FAILED"; exit 1; fi
+        # Тест 2: Игнорирование цифр (должно быть 2 слова: abc, def)
+        echo "Test 2: Ignore digits"
+        OUTPUT=$(echo "abc 123 def" | ./laba1)
+        if [[ "$OUTPUT" != *"2"* ]]; then 
+          echo " Test 2 FAILED. Output: $OUTPUT"; 
+          exit 1; 
+        fi
         echo " Test 2 PASSED"
         
         echo " All tests passed!"
@@ -83,7 +95,7 @@ jobs:
     - name: Download binary artifact
       uses: actions/download-artifact@v4
       with:
-        name: wordcount-binary
+        name: laba1-binary
         path: src/
 
     - name: Install packaging tools
@@ -95,19 +107,21 @@ jobs:
         mkdir -p deb_build/DEBIAN
         mkdir -p deb_build/usr/bin
         
-        cp src/wordcount deb_build/usr/bin/
-        chmod 755 deb_build/usr/bin/wordcount
+        # Копируем бинарник laba1
+        cp src/laba1 deb_build/usr/bin/
+        chmod 755 deb_build/usr/bin/laba1
         
+        # Копируем control файл
         cp DEBIAN/control deb_build/DEBIAN/control
         
-        # Получаем версию из control файла или ставим фиксированную
+        # Имя пакета
         VERSION="1.0.0"
-        DEB_NAME="wordcount-alena_${VERSION}_amd64.deb"
+        DEB_NAME="laba1-alena_${VERSION}_amd64.deb"
         
         dpkg-deb --build deb_build $DEB_NAME
         echo "Package built: $DEB_NAME"
         
-        # Сохраняем имя пакета для следующего шага
+        # Сохраняем имя для следующих шагов
         echo "DEB_FILE=$DEB_NAME" >> $GITHUB_ENV
 
     - name: Upload DEB artifact
@@ -122,9 +136,9 @@ jobs:
       uses: softprops/action-gh-release@v1
       with:
         tag_name: v1.0.0-${{ github.run_number }}
-        name: Release v1.0.0 (Build ${{ github.run_number }})
+        name: Release laba1 v1.0.0 (Build ${{ github.run_number }})
         body: |
-          Автоматический релиз проекта laba1.
+          Автоматический релиз проекта Laba1.
           Сборка прошла успешно через GitHub Actions.
           Тесты пройдены.
         files: |
