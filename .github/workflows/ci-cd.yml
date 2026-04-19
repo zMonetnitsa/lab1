@@ -145,3 +145,45 @@ jobs:
           ${{ env.DEB_FILE }}
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # ЭТАП 4: DEPLOY DOCKER 
+  deploy-docker:
+    runs-on: ubuntu-22.04
+    needs: package-and-release  
+    permissions:
+      packages: write
+      contents: read
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    # 1. Скачиваем .deb пакет (артефакт из этапа package)
+    - name: Download DEB package
+      uses: actions/download-artifact@v4
+      with:
+        name: deb-package
+        path: .  
+
+  
+    - name: Login to GitHub Container Registry
+      uses: docker/login-action@v3
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+
+ 
+    - name: Build and Push Docker Image
+      uses: docker/build-push-action@v5
+      with:
+        context: .
+        push: true
+        tags: ghcr.io/${{ github.repository }}/laba1-docker:${{ github.sha }}
+        file: Dockerfile
+
+    # 4. ЗАПУСК КОНТЕЙНЕРА 
+    - name: Run Integration Test in Container
+      run: |
+        echo "Запускаем контейнер для проверки..."
+        docker run --rm ghcr.io/${{ github.repository }}/laba1-docker:${{ github.sha }}
+        echo "Docker-контейнер отработал успешно!"
