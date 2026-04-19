@@ -145,7 +145,7 @@ jobs:
           ${{ env.DEB_FILE }}
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-     # ЭТАП 4: DEPLOY DOCKER (Интеграционное тестирование)
+       # ЭТАП 4: DEPLOY DOCKER (Интеграционное тестирование)
   deploy-docker:
     runs-on: ubuntu-22.04
     needs: package-and-release
@@ -170,16 +170,20 @@ jobs:
         username: ${{ github.actor }}
         password: ${{ secrets.GITHUB_TOKEN }}
 
+    - name: Set lowercase repo name for Docker
+      run: |
+        echo "DOCKER_REPO=ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')" >> $GITHUB_ENV
+
     - name: Build and Push Docker Image
       uses: docker/build-push-action@v5
       with:
         context: .
         push: true
-        tags: ghcr.io/${{ github.repository | lower }}/laba1-docker:${{ github.sha }}
+        tags: ${{ env.DOCKER_REPO }}/laba1-docker:${{ github.sha }}
         file: Dockerfile
 
     - name: Run Integration Test in Container
       run: |
-        echo " Запускается контейнер для проверки..."
-        docker run --rm ghcr.io/${{ github.repository | lower }}/laba1-docker:${{ github.sha }}
+        echo " Запуск контейнера для проверки..."
+        docker run --rm ${{ env.DOCKER_REPO }}/laba1-docker:${{ github.sha }}
         echo " Docker-контейнер отработал успешно!"
